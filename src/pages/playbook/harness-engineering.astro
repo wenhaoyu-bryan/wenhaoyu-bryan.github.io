@@ -36,6 +36,21 @@ const locale = Astro.currentLocale ?? config.site.lang;
       > article.
     </p>
 
+    <h2 class="mt-8 text-xl font-semibold">When is a harness useful?</h2>
+    <p>
+      A harness is especially useful when a task spans an existing codebase,
+      carries product or data constraints, or needs to be handed to someone else
+      for review. For a small, low-risk change, a clear request and a quick
+      check may be enough. Add structure as the consequences and complexity
+      grow.
+    </p>
+    <p class="mt-2">
+      The goal is not to make the agent autonomous at every step. It is to make
+      the work easier to guide, verify, and hand over. Written instructions are
+      useful context, but they are not a substitute for enforced permissions,
+      tests, or a person's judgment.
+    </p>
+
     <h2 class="mt-8 text-xl font-semibold">Model vs. Agent Loop vs. Harness</h2>
     <p>
       These three layers are easy to confuse, and confusing them leads to poor
@@ -128,11 +143,11 @@ const locale = Astro.currentLocale ?? config.site.lang;
       available to other people and tools.
     </p>
     <p class="mt-2">
-      The CLAUDE.md pattern — a project-level file that documents conventions,
-      architecture decisions, and current context — is a practical example of
-      harness engineering. It turns implicit knowledge into explicit context
-      that the agent can read on every invocation. When work passes between team
-      members or sessions, structured handoff documents serve the same purpose.
+      Project instruction files such as AGENTS.md or CLAUDE.md can document
+      conventions and architecture decisions for tools that support them. A
+      structured handoff can also record the current task, decisions, and open
+      questions when work passes between people or sessions. The team still
+      needs to check which instructions a particular tool actually reads.
     </p>
 
     <h2 class="mt-6 text-xl font-semibold">
@@ -158,16 +173,15 @@ const locale = Astro.currentLocale ?? config.site.lang;
       </li>
     </ul>
     <p class="mt-3">
-      A PM who designs harnesses without engineering input builds agents that
-      are product-correct but technically fragile. An engineer who builds
-      harnesses without PM input creates technically sound agents that solve the
-      wrong problems.
+      These responsibilities overlap in practice. Product and engineering
+      decisions should be reviewed together, especially when a change affects
+      users, security, or production data.
     </p>
 
     <h2 class="mt-6 text-xl font-semibold">In Practice</h2>
     <p>
-      This is not abstract. Harness engineering is how the concrete work on this
-      site got built:
+      These projects illustrate different places where context, boundaries, and
+      review matter:
     </p>
     <ul class="mt-2 space-y-2">
       <li>
@@ -175,16 +189,15 @@ const locale = Astro.currentLocale ?? config.site.lang;
           href={getRelativeLocaleUrl(locale, "work/enterprise-agent-platform")}
           class="text-accent hover:underline"
           >Enterprise Agent Platform (0 → 1)</a
-        > — meeting an industrial reliability bar was fundamentally a harness problem:
-        designing the context, tools, constraints, and acceptance criteria the platform's
-        agents operate within so their output is something a domain expert will trust.
+        > — an enterprise platform where agent capabilities and their use in operational
+        workflows need clear boundaries and domain review.
       </li>
       <li>
         <a
           href={getRelativeLocaleUrl(locale, "projects/prompt-to-ontology")}
           class="text-accent hover:underline">Prompt-to-Ontology</a
-        > — a working prototype where scoped tools, a structured schema, and human-in-the-loop
-        approval form the harness around the agent.
+        > — a prototype exploring how structured ontology definitions and human review
+        can make a proposed model easier to inspect.
       </li>
       <li>
         <a
@@ -196,6 +209,39 @@ const locale = Astro.currentLocale ?? config.site.lang;
         window, and the feedback signals visible.
       </li>
     </ul>
+
+    <h2 class="mt-6 text-xl font-semibold">
+      How to start with a small harness
+    </h2>
+    <p>
+      For a change to an existing product, start with a written task brief and
+      give the agent only the access it needs. Before implementation, identify
+      the relevant files and agree on what must stay unchanged. Then ask for a
+      reviewable change and run checks that match the scope of the work.
+    </p>
+    <ol class="mt-2 space-y-2">
+      <li>
+        <strong>Set the outcome:</strong> describe the user problem and a concrete
+        acceptance scenario.
+      </li>
+      <li>
+        <strong>Bound the work:</strong> identify relevant context, permitted actions,
+        and out-of-scope changes.
+      </li>
+      <li>
+        <strong>Check the result:</strong> use appropriate tests and inspect the relevant
+        product states.
+      </li>
+      <li>
+        <strong>Hand it over:</strong> record the changes, evidence, remaining uncertainty,
+        and any decision that needs a person.
+      </li>
+    </ol>
+    <p class="mt-2">
+      An instruction to avoid a sensitive action is not an access control. Use
+      the tool's permission settings and the team's review process to enforce
+      the boundaries the task requires.
+    </p>
 
     <h2 class="mt-6 text-xl font-semibold">What belongs in the handoff</h2>
     <p>
@@ -243,6 +289,15 @@ const locale = Astro.currentLocale ?? config.site.lang;
           class="text-accent hover:underline"
         >
           Agent Product Design
+        </a>
+        <a
+          href={getRelativeLocaleUrl(
+            locale,
+            "posts/three-frameworks-ai-assisted-product-delivery"
+          )}
+          class="text-accent hover:underline"
+        >
+          Three Frameworks for AI-Assisted Product Delivery
         </a>
         <a
           href={getRelativeLocaleUrl(locale, "playbook")}

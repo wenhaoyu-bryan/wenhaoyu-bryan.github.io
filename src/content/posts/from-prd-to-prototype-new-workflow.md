@@ -72,3 +72,5 @@ they do not replace user research, engineering validation, or production
 testing.
 
 This is how [Prompt-to-Ontology](/projects/prompt-to-ontology) was built — ontology first, prototype through vibe coding, then iteration.
+
+For the feedback cycle behind this workflow, see [Loop Engineering for AI Product Development](/playbook/loop-engineering/). To explore how context, tools, and constraints support the agent's work, see [Harness Engineering for AI-Assisted Product Delivery](/playbook/harness-engineering/).

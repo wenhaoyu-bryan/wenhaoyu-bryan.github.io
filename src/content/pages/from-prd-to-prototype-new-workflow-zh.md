@@ -41,3 +41,5 @@ PRD 描述问题、需求和预期行为。在 AI 产品工作中，有些需求
 原型提供可供团队检查的具体对象，领域模型让假设可见。两者可以帮助更早发现歧义，但不能替代用户研究、工程验证或生产测试。
 
 [Prompt-to-Ontology](/zh/projects/prompt-to-ontology/) 的构建也遵循了这条思路：先梳理本体，再通过 Vibe Coding 制作原型并迭代。
+
+如果想进一步了解工作流背后的反馈循环，可以阅读[面向 AI 产品开发的 Loop Engineering](/zh/playbook/loop-engineering/)；关于如何为智能体准备上下文、工具和约束，可以参考[面向 AI 辅助产品交付的 Harness Engineering](/zh/playbook/harness-engineering/)。

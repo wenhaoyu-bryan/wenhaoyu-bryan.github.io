@@ -228,6 +228,24 @@ const locale = Astro.currentLocale ?? config.site.lang;
       <h2 class="text-lg font-semibold">Related</h2>
       <div class="mt-3 flex flex-wrap gap-3">
         <a
+          href={getRelativeLocaleUrl(
+            locale,
+            "posts/from-prd-to-prototype-new-workflow"
+          )}
+          class="text-accent hover:underline"
+        >
+          From PRD to Prototype: An AI PM Workflow
+        </a>
+        <a
+          href={getRelativeLocaleUrl(
+            locale,
+            "posts/three-frameworks-ai-assisted-product-delivery"
+          )}
+          class="text-accent hover:underline"
+        >
+          Three Frameworks for AI-Assisted Product Delivery
+        </a>
+        <a
           href={getRelativeLocaleUrl(locale, "playbook/harness-engineering")}
           class="text-accent hover:underline"
         >
