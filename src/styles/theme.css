@@ -48,3 +48,28 @@
   --scene-border: #71869a;
   --scene-wire-opacity: 0.72;
 }
+
+/* Keep the portfolio palette local to the homepage, including client-side navigation. */
+body[data-portfolio] {
+  --background: #fbfaf7;
+  --foreground: #171719;
+  --muted-foreground: #525257;
+  --accent: #1646ed;
+  --border: #cdcdc9;
+  --muted: #eeeee9;
+  --ruler-dot: #e5e5e0;
+  --inactive-tick: #bababc;
+  --demo-surface: #fffefa;
+  --mono: var(--font-google-sans-code), monospace;
+}
+[data-theme="dark"] body[data-portfolio] {
+  --background: #171719;
+  --foreground: #f6f5ef;
+  --muted-foreground: #c1c1bd;
+  --accent: #8badff;
+  --border: #444449;
+  --muted: #2b2b30;
+  --ruler-dot: #303034;
+  --inactive-tick: #595960;
+  --demo-surface: #202022;
+}

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { Search } from "lucide-astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -73,18 +74,39 @@ const growthChip = `${growthExperiments.length} experiments · ${activeCount} ac
 ---
 
 <Layout
-  title={`Thinking — ${config.site.title}`}
+  title={`Writing — ${config.site.title}`}
   description="Where I think in public: product methods, a growth-experiment notebook, and essays on agents, ontology, and shipping with coding agents."
   ogImage="/og/thinking.png"
 >
   <Header />
   <Breadcrumb />
 
-  <Main pageTitle="Thinking" class="max-w-3xl">
-    <p class="text-muted-foreground mt-2 mb-8">
-      Where I think in public — product methods, a growth-experiment notebook,
-      and essays and working notes.
-    </p>
+  <Main pageTitle="Writing" class="max-w-3xl">
+    <div
+      class="text-accent mt-3 mb-7 flex flex-wrap items-center gap-x-6 gap-y-2"
+    >
+      {
+        config.features.search && (
+          <a
+            href={getRelativeLocaleUrl("en", "search")}
+            class="inline-flex min-h-11 items-center gap-2 hover:underline"
+          >
+            <Search size={17} aria-hidden="true" />
+            Search articles
+          </a>
+        )
+      }
+      {
+        config.features.showArchives && (
+          <a
+            href={getRelativeLocaleUrl("en", "archives")}
+            class="inline-flex min-h-11 items-center hover:underline"
+          >
+            Article archive
+          </a>
+        )
+      }
+    </div>
 
     <!-- Essays are the primary entry point. -->
     <section>

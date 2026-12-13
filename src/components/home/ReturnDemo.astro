@@ -1,0 +1,117 @@
+---
+import { Box, CircleCheck, CircleX } from "lucide-astro";
+
+interface Props {
+  locale: "en" | "zh";
+}
+
+const zh = Astro.props.locale === "zh";
+// A fixed public example from Prompt-to-Ontology. This comparison never writes
+// policy state or contacts a service, including when JavaScript is disabled.
+const requestDay = 20;
+const activeDays = 14;
+const draftDays = 21;
+const days = Array.from({ length: draftDays + 1 }, (_, day) => day);
+const copy = zh
+  ? {
+      title: "签收后第 20 天申请退货",
+      demo: "本地演示",
+      window: "选择退货期限，比较这笔申请的判定",
+      active: "14 天 · 现行",
+      draft: "21 天 · 草案",
+      request: "第 20 天",
+      delivery: "签收",
+      late: "不符合",
+      lateBy: "超期 6 天",
+      eligible: "符合",
+      left: "还剩 1 天",
+      alternative: "按 21 天草案则符合",
+      original: "按现行 14 天政策仍超期",
+      evidence: "签收证据",
+      unchanged: "14 天政策仍生效",
+    }
+  : {
+      title: "Return requested on day 20",
+      demo: "Local demo",
+      window: "Compare this return under two return windows",
+      active: "14 days · Current",
+      draft: "21 days · Draft",
+      request: "Day 20",
+      delivery: "Delivery",
+      late: "Not eligible",
+      lateBy: "6 days late",
+      eligible: "Eligible",
+      left: "1 day left",
+      alternative: "Eligible under the 21-day draft",
+      original: "Ineligible under the 14-day policy",
+      evidence: "Delivery proof",
+      unchanged: "14-day policy stays in effect",
+    };
+---
+
+<section class="return-demo" aria-labelledby="return-title">
+  <div class="demo-caption">
+    <span>Prompt-to-Ontology</span>
+    <span>{copy.demo}</span>
+  </div>
+  <h2 id="return-title"><Box size={29} aria-hidden="true" />{copy.title}</h2>
+  <fieldset class="policy-switch">
+    <legend class="sr-only">{copy.window}</legend>
+    <label>
+      <input
+        type="radio"
+        name="return-window"
+        value={activeDays}
+        checked
+        aria-describedby="current-description"
+      />
+      {copy.active}
+    </label>
+    <label>
+      <input
+        type="radio"
+        name="return-window"
+        value={draftDays}
+        id="draft-window"
+        aria-describedby="draft-description"
+      />
+      {copy.draft}
+    </label>
+  </fieldset>
+  <div aria-hidden="true" class="ruler">
+    {
+      days.map(day => (
+        <span
+          class:list={[
+            "tick",
+            { extension: day > activeDays, request: day === requestDay },
+          ]}
+        >
+          {day === requestDay && <span class="day-flag">{copy.request}</span>}
+          {day === 0 && <span class="tick-label">{copy.delivery}</span>}
+          {(day === activeDays || day === draftDays) && (
+            <span class="tick-label">{day}</span>
+          )}
+        </span>
+      ))
+    }
+  </div>
+  <div class="verdict" role="status" aria-atomic="true">
+    <div class="current-result" id="current-description">
+      <strong><CircleX size={26} aria-hidden="true" />{copy.late}</strong>
+      <span>{copy.lateBy}</span>
+      <p>{copy.alternative}</p>
+    </div>
+    <div class="draft-result" id="draft-description">
+      <strong
+        ><CircleCheck size={26} aria-hidden="true" />{copy.eligible}</strong
+      >
+      <span>{copy.left}</span>
+      <p>{copy.original}</p>
+    </div>
+  </div>
+  <div class="demo-evidence">
+    <span>{copy.evidence} · <b>EV-B-DEL</b></span>
+    <span>{copy.unchanged}</span>
+  </div>
+</section>

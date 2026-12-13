@@ -89,16 +89,31 @@ assert(!/^(?:import|export)\s/m.test(llmsAbout), "llms-full.txt omits MDX module
 assert(!/<(?:ToolStack|a)\b/.test(llmsAbout), "llms-full.txt omits MDX component markup");
 assert(!/\{linkedin\}/.test(llmsAbout), "llms-full.txt omits MDX expressions");
 
-// 4. Ask-AI deep links present on homepage
-const home = read("index.html") ?? "";
-assert(
-  /claude\.ai\/new\?q=/.test(home),
-  "homepage has Ask-Claude deep link"
-);
-assert(
-  /chatgpt\.com\/\?q=/.test(home),
-  "homepage has Ask-ChatGPT deep link"
-);
+// 4. Both homepages keep the sample usable without running a service.
+for (const prefix of ["", "zh/"]) {
+  const home = read(`${prefix}index.html`) ?? "";
+  const about = read(`${prefix}about/index.html`) ?? "";
+  const writing = read(`${prefix}posts/index.html`) ?? "";
+  const work = read(`${prefix}work/index.html`) ?? "";
+  const nav = home.match(/<nav id="nav-menu"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const hasRoute = (html, path) =>
+    [`/${prefix}${path}`, `/${prefix}${path}/`].some(route =>
+      html.includes(`href="${route}"`)
+    );
+  const label = prefix || "en/";
+  for (const target of ["work", "posts", "about"]) {
+    assert(hasRoute(nav, target), `${label}navigation includes ${target}`);
+  }
+  assert((nav.match(/<a /g) ?? []).length === 4, `${label}three links and language switch`);
+  assert(hasRoute(writing, "search") && hasRoute(writing, "growth-lab"), `${label}writing includes search and Growth Lab`);
+  assert(hasRoute(work, "projects") && hasRoute(work, "projects/prompt-to-ontology") && hasRoute(work, "work/enterprise-agent-platform"), `${label}work includes both project types`);
+  for (const provider of ["claude.ai/new?q=", "chatgpt.com/?q="]) {
+    assert(about.includes(provider) && !home.includes(provider), `${label}${provider} moved to About`);
+  }
+  for (const marker of ['name="return-window" value="14" checked', 'name="return-window" value="21"', "EV-B-DEL", 'id="selected-work"', 'id="contact"']) {
+    assert(home.includes(marker), `${label}homepage has ${marker}`);
+  }
+}
 
 // The personal portfolio links to the corresponding language of the public demo.
 for (const [prefix, demoSuffix, caseCta] of [

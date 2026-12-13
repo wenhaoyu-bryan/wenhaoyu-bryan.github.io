@@ -1,15 +1,22 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import AppearanceControl from "./AppearanceControl.astro";
 import Socials from "./Socials.astro";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 type Props = {
   noMarginTop?: boolean;
+  portfolio?: boolean;
 } & HTMLAttributes<"footer">;
 
-const { noMarginTop = false, class: className, ...attrs } = Astro.props;
+const {
+  portfolio = false,
+  noMarginTop = false,
+  class: className,
+  ...attrs
+} = Astro.props;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(Astro.currentLocale);
@@ -22,33 +29,47 @@ const nowLabel = locale === "zh" ? "Now · 我在做什么" : "Now";
   {...attrs}
 >
   <div
-    class="border-border flex flex-col items-center justify-between gap-2 border-t py-6 sm:flex-row-reverse sm:py-4"
+    class:list={[
+      "border-border flex flex-col items-center justify-between gap-2 border-t py-6 sm:py-4",
+      portfolio ? "portfolio-footer" : "sm:flex-row-reverse",
+    ]}
   >
-    <Socials />
+    {portfolio ? <slot /> : <Socials />}
     <div
       class="my-2 flex flex-col items-center gap-x-3 gap-y-1 text-sm sm:flex-row"
     >
       <span class="whitespace-nowrap"
         >{t.footer.copyright}{currentYear} {config.site.author}</span
       >
-      <a
-        href={getRelativeLocaleUrl(locale, "now")}
-        class="text-accent hover:underline"
-      >
-        {nowLabel}
-      </a>
-      <a
-        href={`${getRelativeLocaleUrl(locale, "")}#contact`}
-        class="text-accent hover:underline"
-      >
-        {locale === "zh" ? "联系我" : "Contact"}
-      </a>
+      {
+        !portfolio && (
+          <>
+            <a
+              href={getRelativeLocaleUrl(locale, "now")}
+              class="text-accent hover:underline"
+            >
+              {nowLabel}
+            </a>
+            <a
+              href={`${getRelativeLocaleUrl(locale, "")}#contact`}
+              class="text-accent hover:underline"
+            >
+              {locale === "zh" ? "联系我" : "Contact"}
+            </a>
+          </>
+        )
+      }
       <a
         href={getRelativeLocaleUrl(locale, "privacy")}
         class="text-accent hover:underline"
       >
         {locale === "zh" ? "隐私说明" : "Privacy"}
       </a>
+      {
+        config.features.lightAndDarkMode && (
+          <AppearanceControl locale={locale === "zh" ? "zh" : "en"} />
+        )
+      }
     </div>
   </div>
 </footer>

@@ -6,8 +6,8 @@ const read = path => readFileSync(`dist/${path}`, "utf8");
 
 test("Chinese header uses Chinese navigation", () => {
   const header = read("zh/index.html").match(/<header[\s\S]*?<\/header>/)[0];
-  for (const label of ["工作", "项目", "思考", "关于"]) assert.ok(header.includes(label), label);
-  assert.ok(!/>\s*(Work|Projects|Thinking|About)\s*</.test(header));
+  for (const label of ["作品", "文章", "关于", "EN"]) assert.ok(header.includes(label), label);
+  assert.ok(!/>\s*(Work|Projects|Writing|Thinking|About|工作|项目|思考|搜索)\s*</.test(header));
 });
 
 test("ontology work is linked from both homepages and work indexes", () => {
@@ -16,7 +16,7 @@ test("ontology work is linked from both homepages and work indexes", () => {
     for (const page of ["index.html", "work/index.html"]) {
       assert.ok(read(prefix + page).includes(route.replace(/\/$/, "")), prefix + page);
     }
-    assert.ok(read(prefix + "index.html").includes(prefix ? "本体系统" : "Ontology systems"));
+    assert.ok(read(prefix + "index.html").includes(prefix ? "本体问答 · 原型验证" : "Ontology Q&amp;A · separate prototype"));
   }
 });
 

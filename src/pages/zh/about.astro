@@ -1,4 +1,5 @@
 ---
+import AskAI from "@/components/AskAI.astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
@@ -209,6 +210,7 @@ const linkedin = config.socials.find(s => s.name === "linkedin")?.url;
     <div class="not-prose mt-4">
       <ContactRow locale="zh" />
     </div>
+    <div class="not-prose mt-6"><AskAI locale="zh" /></div>
   </Main>
 
   <Footer />

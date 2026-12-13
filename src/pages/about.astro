@@ -1,5 +1,6 @@
 ---
 import { getEntry, render } from "astro:content";
+import AskAI from "@/components/AskAI.astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -52,6 +53,7 @@ const { Content } = await render(about);
     <div class="not-prose mt-4">
       <ContactRow locale="en" />
     </div>
+    <div class="not-prose mt-6"><AskAI locale="en" /></div>
   </Main>
 
   <Footer />

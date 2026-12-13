@@ -1,11 +1,5 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconUnderline from "@/assets/icons/IconUnderline.svg";
-import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
-import IconSearch from "@/assets/icons/IconSearch.svg";
-import IconX from "@/assets/icons/IconX.svg";
-import LinkButton from "./LinkButton.astro";
-import AppearanceControl from "./AppearanceControl.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import {
   getLocaleFallbackPath,
@@ -15,7 +9,7 @@ import {
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { site, features } = config;
+const { site } = config;
 
 const locale =
   Astro.url.pathname.startsWith("/zh/") || Astro.url.pathname === "/zh"
@@ -23,16 +17,9 @@ const locale =
     : "en";
 const t = useTranslations(locale);
 
-// Strip the base prefix so isActive comparisons work regardless of deploy subdirectory.
-// e.g. with base "/blog": "/blog/posts/slug" → "/posts/slug"
-const relativePath = stripBase(Astro.url.pathname);
-const pathWithoutTrailingSlash =
-  relativePath.endsWith("/") && relativePath !== "/"
-    ? relativePath.slice(0, -1)
-    : relativePath;
-
-const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
-const currentRoute = normalizeRoutePath(currentPath);
+const currentRoute = normalizeRoutePath(
+  stripLocale(stripBase(Astro.url.pathname), locale)
+);
 
 const isZh = locale === "zh";
 const targetLocale = isZh ? "en" : "zh";
@@ -45,44 +32,44 @@ const langSwitchHref = getRelativeLocaleUrl(
 );
 const langSwitchLabel = isZh ? "EN" : "中文";
 
-const isActive = (path: string) => {
-  const currentPathArray = currentPath.split("/").filter(p => p.trim());
-  const pathArray = path.split("/").filter(p => p.trim());
-  return currentPath === path || currentPathArray[0] === pathArray[0];
-};
-
-// "Thinking" is a hub: the Posts list, the Playbook, and the Growth Lab all live
-// under it, so highlight it as active on any of those sections.
-const isThinkingActive =
-  isActive("/posts") || isActive("/playbook") || isActive("/growth-lab");
+const section = currentRoute.split("/")[1];
+const links = [
+  {
+    route: "work",
+    label: t.nav.work,
+    active: ["work", "projects"].includes(section),
+  },
+  {
+    route: "posts",
+    label: t.nav.posts,
+    active: [
+      "posts",
+      "playbook",
+      "growth-lab",
+      "search",
+      "archives",
+      "tags",
+    ].includes(section),
+  },
+  { route: "about", label: t.nav.about, active: section === "about" },
+];
 ---
 
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4"
+  class="bg-background text-accent sr-only z-50 focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:px-3 focus:py-2"
 >
   {t.a11y.skipToContent}
 </a>
-
-<header
-  class="app-layout flex flex-col items-center justify-between sm:flex-row"
->
-  <div
-    class:list={[
-      "border-border bg-background relative flex w-full items-baseline justify-between gap-x-4 border-b py-4 sm:items-center sm:gap-x-8 sm:py-6",
-      { "header-theme-row": features.lightAndDarkMode },
-    ]}
-  >
+<header class="app-layout">
+  <div class="site-bar">
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="absolute inline-flex items-center gap-2 py-1 text-xl leading-8 font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none"
+      class="wordmark"
+      aria-label={site.title}
     >
-      <svg
-        viewBox="0 0 64 64"
-        aria-hidden="true"
-        class="size-5 shrink-0 sm:size-6"
-      >
+      <svg viewBox="0 0 64 64" aria-hidden="true" class="shrink-0">
         <path
           d="M12 18 21 42 32 24 43 42 52 18 M43 42 37 53"
           fill="none"
@@ -92,147 +79,109 @@ const isThinkingActive =
           stroke-linejoin="round"></path>
         <circle cx="32" cy="24" r="4.5" class="fill-accent"></circle>
       </svg>
-      {site.title}
+      <span>{site.title}</span>
     </a>
-    <nav
-      id="nav-menu"
-      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
-    >
-      <button
-        id="menu-btn"
-        class="focus-outline self-end p-2 sm:hidden"
-        aria-label={t.a11y.openMenu}
-        aria-expanded="false"
-        aria-controls="menu-items"
-        data-label-open={t.a11y.openMenu}
-        data-label-close={t.a11y.closeMenu}
+    <nav id="nav-menu" aria-label={isZh ? "主导航" : "Main navigation"}>
+      {
+        links.map(({ route, label, active }) => (
+          <a
+            href={getRelativeLocaleUrl(locale, route)}
+            aria-current={
+              active
+                ? currentRoute === `/${route}/`
+                  ? "page"
+                  : "location"
+                : undefined
+            }
+            id={
+              route === "posts" && currentRoute === "/"
+                ? "writing-heading"
+                : undefined
+            }
+          >
+            {label}
+          </a>
+        ))
+      }
+      <a
+        href={langSwitchHref}
+        class="language-switch"
+        hreflang={targetLocale}
+        aria-label={isZh ? "切换到英文" : "Switch to Chinese"}
+        >{langSwitchLabel}</a
       >
-        <IconX id="close-icon" class="hidden" />
-        <IconMenuDeep id="menu-icon" />
-      </button>
-      <ul
-        id="menu-items"
-        class="[&>li>a]:hover:text-accent mt-4 hidden w-44 grid-cols-2 place-content-center gap-2 sm:mt-0 sm:flex sm:w-auto sm:items-center sm:gap-x-5 sm:gap-y-0 sm:[&>li]:flex sm:[&>li]:h-8 sm:[&>li]:items-center [&>li>a]:block [&>li>a]:px-4 [&>li>a]:py-3 [&>li>a]:text-center [&>li>a]:font-medium [&>li>a]:whitespace-nowrap sm:[&>li>a]:px-2 sm:[&>li>a]:py-1"
-      >
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "work")}
-            class:list={{ "active-nav": isActive("/work") }}
-          >
-            {t.nav.work}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "projects")}
-            class:list={{ "active-nav": isActive("/projects") }}
-          >
-            {t.nav.projects}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "posts")}
-            class:list={{ "active-nav": isThinkingActive }}
-          >
-            {t.nav.thinking}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "about")}
-            class:list={{ "active-nav": isActive("/about") }}
-          >
-            {t.nav.about}
-          </a>
-        </li>
-        <li class="col-span-1 flex items-center justify-center">
-          <a
-            href={langSwitchHref}
-            class="focus-outline hover:text-accent inline-flex size-8 items-center justify-center text-sm font-medium"
-            title={langSwitchLabel}
-            aria-label={isZh ? "切换到英文" : "Switch to Chinese"}
-          >
-            {langSwitchLabel}
-          </a>
-        </li>
-        {
-          features.search !== false && (
-            <li class="col-span-1 flex items-center justify-center">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "search")}
-                class:list={["focus-outline relative size-8"]}
-                title={t.nav.search}
-                aria-label={t.nav.search}
-              >
-                <IconSearch class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2" />
-                <span class="sr-only">{t.nav.search}</span>
-                {isActive("/search") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="absolute bottom-0 w-6 scale-125 max-sm:inset-s-2"
-                  />
-                )}
-              </LinkButton>
-            </li>
-          )
-        }
-      </ul>
     </nav>
-    {
-      features.lightAndDarkMode && (
-        <div class="header-theme-action">
-          <AppearanceControl {locale} />
-        </div>
-      )
-    }
   </div>
 </header>
 
 <style>
-  @media (min-width: 768px) {
-    .header-theme-row #nav-menu {
-      margin-inline-start: auto;
-    }
+  .site-bar,
+  .wordmark,
+  #nav-menu {
+    display: flex;
+    align-items: center;
   }
-  @media (max-width: 767px) {
-    .header-theme-action {
-      position: absolute;
-      inset-block-start: 20px;
-      inset-inline-end: 0;
+  .site-bar {
+    width: 100%;
+    min-height: 78px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .wordmark {
+    font-size: 22px;
+    letter-spacing: -0.04em;
+    font-weight: 700;
+    gap: 14px;
+    min-height: 44px;
+  }
+  .wordmark svg {
+    width: 36px;
+    height: 36px;
+  }
+  .wordmark span,
+  .language-switch::before {
+    border-inline-start: 1px solid var(--border);
+  }
+  .wordmark span {
+    padding-inline-start: 16px;
+    line-height: 1.1;
+  }
+  #nav-menu {
+    gap: clamp(18px, 2.5vw, 36px);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  #nav-menu a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .site-bar a:hover,
+  #nav-menu [aria-current] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+  .language-switch::before {
+    content: "";
+    height: 1em;
+    margin-inline-end: clamp(18px, 2.5vw, 36px);
+  }
+  @media (max-width: 620px) {
+    .site-bar {
+      min-height: 62px;
     }
-    .header-theme-row #menu-btn {
-      margin-inline-end: 40px;
+    .wordmark span {
+      display: none;
+    }
+    #nav-menu {
+      gap: clamp(10px, 4vw, 22px);
+      font-size: 14px;
+    }
+    .language-switch::before {
+      margin-inline-end: clamp(10px, 4vw, 22px);
     }
   }
 </style>
-
-<script>
-  function toggleNav() {
-    const menuBtn = document.querySelector<HTMLButtonElement>("#menu-btn");
-    const menuItems = document.querySelector("#menu-items");
-    const menuIcon = document.querySelector("#menu-icon");
-    const closeIcon = document.querySelector("#close-icon");
-
-    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
-
-    const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
-    const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
-
-    menuBtn.addEventListener("click", () => {
-      const openMenu = menuBtn.getAttribute("aria-expanded") === "true";
-
-      menuBtn.setAttribute("aria-expanded", openMenu ? "false" : "true");
-      menuBtn.setAttribute("aria-label", openMenu ? openLabel : closeLabel);
-
-      menuItems.classList.toggle("hidden");
-      menuItems.classList.toggle("grid");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
-    });
-  }
-
-  toggleNav();
-
-  document.addEventListener("astro:after-swap", toggleNav);
-</script>

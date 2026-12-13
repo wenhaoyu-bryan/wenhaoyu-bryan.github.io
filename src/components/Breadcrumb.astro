@@ -36,11 +36,11 @@ const pageLabel = (n: number | string) =>
 // back to en for brand/product names that stay the same in both locales.
 const slugLabels: Record<string, { en: string; zh?: string }> = {
   // Section indexes
-  work: { en: "Work", zh: "工作" },
+  work: { en: "Work", zh: "作品" },
   projects: { en: "Projects", zh: "项目" },
   playbook: { en: "Methodology", zh: "方法论" },
   about: { en: "About", zh: "关于" },
-  posts: { en: "Thinking", zh: "思考" },
+  posts: { en: "Writing", zh: "文章" },
   tags: { en: "Tags", zh: "标签" },
   archives: { en: "Archives", zh: "归档" },
   search: { en: "Search", zh: "搜索" },
@@ -80,9 +80,9 @@ const resolve = (segment: string): { label: string; explicit: boolean } => {
   return { label: decodeSegment(segment), explicit: false };
 };
 
-// Legacy paginated posts list (Home > Thinking > [page N]) — only collapse when a
+// Legacy paginated posts list (Home > Writing > [page N]) — only collapse when a
 // numeric page segment is present. The /posts/ hub itself (no page segment)
-// resolves normally via slugLabels to "Thinking".
+// resolves normally via slugLabels to "Writing".
 if (breadcrumbList[0] === "posts" && !isNaN(Number(breadcrumbList[1]))) {
   breadcrumbList.splice(
     0,

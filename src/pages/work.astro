@@ -6,20 +6,21 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
-import { getWork } from "@/data/projects";
+import { getListedBuilds, getWork } from "@/data/projects";
 
 const locale = Astro.currentLocale ?? config.site.lang;
 
+const builds = getListedBuilds("en");
 const work = getWork(locale);
 
-// ItemList schema: exposes the professional roles (current + concluded) to
+// ItemList schema: exposes roles and independent projects to
 // search engines and AI crawlers, mirroring llms.txt.
 const base = config.site.url.replace(/\/$/, "");
 const workJsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Work — Wenhao Yu",
-  itemListElement: work.map((p, i) => ({
+  itemListElement: [...work, ...builds].map((p, i) => ({
     "@type": "ListItem",
     position: i + 1,
     item: {
@@ -50,18 +51,17 @@ const workJsonLd = JSON.stringify({
   <Breadcrumb />
 
   <Main pageTitle="Work" class="app-prose">
-    <p class="text-muted-foreground text-sm">
-      <a
-        href={getRelativeLocaleUrl("zh", "work")}
-        class="text-accent hover:underline"
+    <nav
+      aria-label="Work categories"
+      class="not-prose text-accent mt-4 flex flex-wrap gap-x-6 gap-y-2"
+    >
+      <a href="#company" class="py-2 hover:underline">Company projects</a>
+      <a href="#independent" class="py-2 hover:underline"
+        >Independent open source</a
       >
-        阅读中文版
-      </a>
-    </p>
-
-    <p>My career path.</p>
-
-    <div class="not-prose border-border divide-border mt-8 divide-y border-t">
+    </nav>
+    <h2 id="company" class="mt-8 text-xl font-semibold">Company projects</h2>
+    <div class="not-prose border-border divide-border mt-4 divide-y border-t">
       {
         work.map(project => (
           <a
@@ -72,9 +72,9 @@ const workJsonLd = JSON.stringify({
               {project.ledger?.date ?? project.status}
             </div>
             <div>
-              <h2 class="group-hover:text-accent text-lg font-medium transition-colors">
+              <h3 class="group-hover:text-accent text-lg font-medium transition-colors">
                 {project.ledger?.heading ?? project.title}
-              </h2>
+              </h3>
               {project.ledger?.context && (
                 <p class="text-muted-foreground mt-1 text-sm">
                   {project.ledger.context}
@@ -92,6 +92,29 @@ const workJsonLd = JSON.stringify({
                 {project.ledger?.cta ?? "Read more →"}
               </span>
             </div>
+          </a>
+        ))
+      }
+    </div>
+    <div class="mt-10 flex flex-wrap items-baseline justify-between gap-4">
+      <h2 id="independent" class="text-xl font-semibold">
+        Independent open source
+      </h2>
+      <a
+        href={getRelativeLocaleUrl("en", "projects")}
+        class="text-accent text-sm hover:underline">Project gallery →</a
+      >
+    </div>
+    <div class="not-prose border-border divide-border mt-4 divide-y border-t">
+      {
+        builds.map(project => (
+          <a href={project.href} class="group block py-6">
+            <h3 class="group-hover:text-accent text-lg font-medium">
+              {project.title} {project.external ? "↗" : "→"}
+            </h3>
+            <p class="text-muted-foreground mt-2 text-sm">
+              {project.description}
+            </p>
           </a>
         ))
       }

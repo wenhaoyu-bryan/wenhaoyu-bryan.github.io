@@ -1,114 +1,68 @@
 ---
-import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { ArrowRight, ArrowUpRight, Plus } from "lucide-astro";
+import {
+  ArrowDown,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+} from "lucide-astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import ContactRow from "@/components/ContactRow.astro";
-import AskAI from "@/components/AskAI.astro";
-import SystemsAtelier from "./SystemsAtelier.astro";
-import ProjectShowcase from "./ProjectShowcase.astro";
-import { getWork, getBuilds, getListedBuilds } from "@/data/projects";
-import { getSortedPosts } from "@/utils/getSortedPosts";
-import { getPostUrl } from "@/utils/getPostPaths";
-import { isMirroredRoute } from "@/i18n/routes";
+import ReturnDemo from "./ReturnDemo.astro";
+import { getListedBuilds, getWork } from "@/data/projects";
+import { ontologyProject } from "@/data/ontology-project";
 import "@/styles/home.css";
+
 interface Props {
   locale: "en" | "zh";
 }
+
 const { locale } = Astro.props;
 const zh = locale === "zh";
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
-const builds = getListedBuilds(locale);
-const ontology = builds.find(
-  project => project.title === "Prompt-to-Ontology"
+const platform = getWork(locale).find(
+  p => p.href === url("work/enterprise-agent-platform")
 )!;
-const anatomy = builds.find(project => project.title === "Agent Anatomy")!;
-const growth = getBuilds(locale).find(
-  project => project.title === "SEO/GEO Growth Experiments"
-)!;
-const work = getWork(locale).flatMap(project =>
-  project.ledger?.featured
-    ? [
-        {
-          href: project.href,
-          ...project.ledger.featured,
-        },
-      ]
-    : []
-);
-const posts = getSortedPosts(await getCollection("posts"))
-  .filter(({ data }) => !data.featured)
-  .slice(0, 3);
-const translations = zh ? await getCollection("pages") : [];
-const postCards = posts.map(post => {
-  const englishUrl = getPostUrl(post.id, post.filePath, "en");
-  const translation =
-    zh && isMirroredRoute(englishUrl)
-      ? translations.find(page => page.id === `${post.id}-zh`)
-      : undefined;
+const anatomy = getListedBuilds(locale).find(p => p.title === "Agent Anatomy")!;
+const ontology = ontologyProject[locale];
 
-  return {
-    post,
-    title: translation?.data.title ?? post.data.title,
-    href: translation ? getPostUrl(post.id, post.filePath, "zh") : englishUrl,
-    lang: translation ? "zh" : "en",
-  };
-});
 const copy = zh
   ? {
       name: "余文豪",
-      role: "AI 产品经理",
-      focus: "本体系统与企业智能体",
-      intro:
-        "我在 TCL 主导企业级智能体平台的产品设计，也参与本体平台的研发，让用户能查看 AI 回答所依据的证据。",
-      explore: "查看工作案例",
+      role: "TCL AI 产品经理",
+      intro: "我设计企业智能体，让每个判断\n都能追溯到规则和原始记录。",
+      explore: "查看作品",
       contact: "联系我",
-      workTitle: "在 TCL 的工作",
-      workLink: "全部工作经历",
-      projectsTitle: "公开项目",
-      allProjects: "所有项目",
-      growthTitle: "产品增长实验",
-      growthDescription:
-        "记录我在 SEO 与 AI 搜索发现上的实践，包括问题、验证过程和后续观察。",
-      growthLink: "查看 Growth Lab",
-      thinkingTitle: "构建之外，也记录思考。",
-      writingLink: "全部文章",
-      english: "英文文章",
-      writingIntro: "关于 AI 产品、系统设计，以及与编码智能体一起工作的实践。",
-      contactTitle: "聊聊你正在思考的 AI 产品。",
-      contactDescription:
-        "欢迎交流产品、团队与真实业务问题，也欢迎联系我讨论合作机会。",
-      ai: "也可以用 AI 了解我的经历",
-      now: "我现在在做什么",
+      selected: "精选作品",
+      all: "全部作品",
+      platform:
+        "我主导平台的产品设计，让集团内工程师能配置智能体、审批关键操作、回查执行记录。",
+      caseStudy: "查看平台案例",
+      prototype: "本体问答 · 原型验证",
+      openSource: "独立开源项目",
+      ontology: "给同一笔退货换条规则，比较结果，再回查签收记录。",
+      anatomy: "用交互图解拆解智能体的运行过程",
     }
   : {
       name: "Wenhao Yu",
-      role: "AI Product Manager",
-      focus: "Ontology systems & enterprise agents",
+      role: "AI Product Manager at TCL",
       intro:
-        "At TCL, I lead product design for an enterprise agent platform and prototype ways to trace AI answers back to their evidence.",
-      explore: "View case studies",
+        "I design enterprise agents that show which rules and records led to a decision.",
+      explore: "View work",
       contact: "Contact",
-      workTitle: "Work at TCL",
-      workLink: "All work",
-      projectsTitle: "Public projects",
-      allProjects: "All projects",
-      growthTitle: "Growth experiments",
-      growthDescription:
-        "Notes on SEO and how AI search is changing product discovery, with the questions, tests, and follow-up behind each experiment.",
-      growthLink: "Read the Growth Lab",
-      thinkingTitle: "Thinking through the work.",
-      writingLink: "All writing",
-      english: "Essay",
-      writingIntro:
-        "Notes on AI products, system design, and working with coding agents.",
-      contactTitle: "Let’s talk AI products.",
-      contactDescription:
-        "I’m open to product roles and collaborations. Get in touch to talk about a team, a product, or a real problem worth solving.",
-      ai: "Ask an AI about my work",
-      now: "What I’m doing now",
+      selected: "Selected work",
+      all: "All work",
+      platform:
+        "I lead product design for a platform where engineers configure agents, approve actions and audit runs.",
+      caseStudy: "Read case study",
+      prototype: "Ontology Q&A · separate prototype",
+      openSource: "Independent open source",
+      ontology:
+        "Test a change to a return policy and trace the decision to its source records.",
+      anatomy: "Interactive essays on how agents work",
     };
 ---
 
@@ -132,141 +86,93 @@ const copy = zh
     lang={locale}
   >
     <div class="portfolio-hero">
-      <section class="hero-copy" aria-labelledby="home-role">
-        <div class="hero-identity">
-          <img src="/profile-avatar.jpg" alt="" width="44" height="44" />
-          <span>{copy.name} <span class="hero-byline">/ Bryan</span></span>
-        </div>
-        <h1 id="home-role" class="hero-statement">{copy.role}</h1>
-        <p class="hero-focus">{copy.focus}</p>
+      <div class="hero-copy">
+        <h1>{copy.name}<span aria-hidden="true"></span></h1>
+        <p id="home-role">{copy.role}</p>
         <p class="hero-intro">{copy.intro}</p>
         <div class="hero-actions">
           <a href="#selected-work" class="portfolio-button">
-            {copy.explore}<ArrowRight size={18} aria-hidden="true" />
+            {copy.explore}<ArrowDown size={18} aria-hidden="true" />
           </a>
-          <a href="#contact" class="portfolio-text-link">
-            {copy.contact}<ArrowUpRight size={17} aria-hidden="true" />
-          </a>
+          <a href="#contact"
+            >{copy.contact}<ArrowDownRight size={18} aria-hidden="true" /></a
+          >
         </div>
-      </section>
-
-      <section
-        id="selected-work"
-        class="home-work"
-        aria-labelledby="selected-work-heading"
-      >
-        <div class="portfolio-section-header">
-          <h2 id="selected-work-heading">{copy.workTitle}</h2>
-          <a href={url("work")} class="portfolio-text-link">
-            {copy.workLink}<ArrowRight size={17} aria-hidden="true" />
-          </a>
-        </div>
-        <div class="home-work-grid">
-          {
-            work.map(item => (
-              <article>
-                <a class="home-work-card" href={item.href}>
-                  <span class="home-work-meta">{item.stage}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.contribution}</p>
-                  <ArrowUpRight
-                    class="home-work-arrow"
-                    size={19}
-                    aria-hidden="true"
-                  />
-                </a>
-              </article>
-            ))
-          }
-        </div>
-      </section>
-
-      <div class="hero-diagram">
-        <SystemsAtelier locale={locale} />
       </div>
+      <ReturnDemo {locale} />
     </div>
 
     <section
-      class="portfolio-section"
-      aria-labelledby="public-projects-heading"
+      id="selected-work"
+      aria-labelledby="selected-work-heading"
+      tabindex="-1"
     >
-      <div class="portfolio-section-header">
-        <h2 id="public-projects-heading">{copy.projectsTitle}</h2>
-        <a href={url("projects")} class="portfolio-text-link">
-          {copy.allProjects}<ArrowRight size={17} aria-hidden="true" />
-        </a>
+      <div class="work-heading">
+        <h2 id="selected-work-heading">{copy.selected}</h2>
+        <a href={url("work")}
+          >{copy.all}<ArrowRight size={17} aria-hidden="true" /></a
+        >
       </div>
-      <ProjectShowcase projects={[ontology, anatomy]} {locale} heading="h3" />
-      <div class="growth-note">
+      <article class="work-row">
+        <span class="work-index" aria-hidden="true">01</span>
         <div>
-          <h3>{copy.growthTitle}</h3>
-          <p>{copy.growthDescription}</p>
-        </div><a href={growth.href} class="portfolio-text-link"
-          >{copy.growthLink}<ArrowUpRight size={17} aria-hidden="true" /></a
-        >
-      </div>
-    </section>
-    <section
-      class="portfolio-section writing-section"
-      aria-labelledby="writing-heading"
-    >
-      <div class="writing-intro">
-        <h2 id="writing-heading">{copy.thinkingTitle}</h2><p>
-          {copy.writingIntro}
-        </p><a href={url("posts")} class="portfolio-text-link"
-          >{copy.writingLink}<ArrowRight size={17} aria-hidden="true" /></a
-        >
-      </div>
-      <div class="writing-list">
+          <h3>TCL {platform.ledger?.featured?.title}</h3>
+          <p class="work-stage">{platform.ledger?.featured?.stage}</p>
+        </div>
+        <p>{copy.platform}</p>
+        <div class="work-links">
+          <a href={platform.href}
+            >{copy.caseStudy}<ArrowRight size={17} aria-hidden="true" /></a
+          >
+          <a class="prototype-link" href={url("work/ontology-platform")}
+            >{copy.prototype}<ArrowRight size={15} aria-hidden="true" /></a
+          >
+        </div>
+      </article>
+      <article class="work-row">
+        <span class="work-index" aria-hidden="true">02</span>
+        <div>
+          <h3 id="public-projects-heading">Prompt-to-Ontology</h3>
+          <p class="work-stage">{copy.openSource}</p>
+        </div>
+        <p>{copy.ontology}</p>
+        <div class="work-links">
+          <a href={ontology.demo}
+            >{ontology.action}<ArrowUpRight size={17} aria-hidden="true" /></a
+          >
+          <a href={url("projects/prompt-to-ontology")}
+            >{ontology.caseStudy}<ArrowRight size={17} aria-hidden="true" /></a
+          >
+        </div>
+      </article>
+      <a class="anatomy-link" href={anatomy.href}>
         {
-          postCards.map(({ post, title, href, lang }) => (
-            <a {href} class="writing-item">
-              <>
-                <div class="writing-meta">
-                  <>
-                    <time datetime={post.data.pubDatetime.toISOString()}>
-                      {new Intl.DateTimeFormat(zh ? "zh-CN" : "en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      }).format(post.data.pubDatetime)}
-                    </time>
-                    <span>{lang === "zh" ? "文章" : copy.english}</span>
-                  </>
-                </div>
-                <div class="writing-title-row">
-                  <>
-                    <h3 {lang}>{title}</h3>
-                    <ArrowUpRight size={21} aria-hidden="true" />
-                  </>
-                </div>
-              </>
-            </a>
-          ))
+          anatomy.thumbnail && (
+            <Image src={anatomy.thumbnail} width={256} alt="" loading="lazy" />
+          )
         }
-      </div>
-    </section>
-    <section
-      id="contact"
-      class="portfolio-contact"
-      aria-labelledby="contact-heading"
-    >
-      <div>
-        <h2 id="contact-heading">{copy.contactTitle}</h2><p>
-          {copy.contactDescription}
-        </p><ContactRow locale={locale} />
-      </div><div class="contact-aside">
-        <a href={url("now")} class="portfolio-text-link"
-          >{copy.now}<ArrowUpRight size={17} aria-hidden="true" /></a
-        ><details class="contact-ai">
-          <summary>{copy.ai}<Plus size={17} aria-hidden="true" /></summary
-          ><AskAI locale={locale} />
-        </details>
-      </div>
+        <span>
+          <strong>{anatomy.title}</strong>
+          <span
+            >{copy.anatomy}<ArrowUpRight size={16} aria-hidden="true" /></span
+          >
+        </span>
+      </a>
     </section>
   </main>
-  <Footer />
+  <Footer
+    portfolio
+    id="contact"
+    tabindex="-1"
+    aria-labelledby="contact-heading"
+  >
+    <div class="contact-links">
+      <h2 id="contact-heading">{copy.contact}</h2>
+      <ContactRow {locale} />
+    </div>
+  </Footer>
 </Layout>
+
 <script>
   document.addEventListener("astro:page-load", () => {
     const home = document.querySelector<HTMLElement>(".portfolio-main");

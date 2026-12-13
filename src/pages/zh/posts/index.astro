@@ -1,6 +1,7 @@
 ---
 import { getCollection, getEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { Search } from "lucide-astro";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -81,17 +82,39 @@ const growthChip = `${growthExperiments.length} 个实验 · ${activeCount} 个�
 ---
 
 <Layout
-  title={`思考 — ${config.site.title}`}
+  title={`文章 — ${config.site.title}`}
   description="关于产品系统、本体、智能体与增长的文章、方法与工作笔记。"
   ogImage="/og/thinking.png"
 >
   <Header />
   <Breadcrumb />
 
-  <Main pageTitle="思考" class="max-w-3xl">
-    <p class="text-muted-foreground mt-2 mb-8">
-      这里收录关于产品系统、本体、智能体与增长的文章、方法和工作笔记。
-    </p>
+  <Main pageTitle="文章" class="max-w-3xl">
+    <div
+      class="text-accent mt-3 mb-7 flex flex-wrap items-center gap-x-6 gap-y-2"
+    >
+      {
+        config.features.search && (
+          <a
+            href={getRelativeLocaleUrl("zh", "search")}
+            class="inline-flex min-h-11 items-center gap-2 hover:underline"
+          >
+            <Search size={17} aria-hidden="true" />
+            搜索文章
+          </a>
+        )
+      }
+      {
+        config.features.showArchives && (
+          <a
+            href={getRelativeLocaleUrl("en", "archives")}
+            class="inline-flex min-h-11 items-center hover:underline"
+          >
+            文章归档（英文）
+          </a>
+        )
+      }
+    </div>
 
     <!-- Essays first, with the available Chinese translation linked directly. -->
     <section>

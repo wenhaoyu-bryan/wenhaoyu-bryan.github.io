@@ -9,7 +9,7 @@ export default {
     thinking: "Thinking",
     growthLab: "Growth Lab",
     about: "About",
-    posts: "Posts",
+    posts: "Writing",
     tags: "Tags",
     archives: "Archives",
     search: "Search",

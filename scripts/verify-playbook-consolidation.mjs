@@ -12,15 +12,16 @@ test("only two public builds are featured as projects", () => {
   assert.doesNotMatch(home, /project-playbook|PlaybookExample|kind="playbook"/);
   assert.doesNotMatch(manifesto, /AI PM Operating Playbook/);
   for (const prefix of ["", "zh/"]) {
-    for (const path of ["index.html", "projects/index.html"]) {
-      const html = read(`dist/${prefix}${path}`);
-      const covers = [...html.matchAll(/data-project-cover="([^"]+)"/g)]
-        .map(([, kind]) => kind)
-        .sort();
-      assert.deepEqual(covers, ["agent", "ontology"], prefix + path);
-    }
+    const gallery = read(`dist/${prefix}projects/index.html`);
+    const covers = [...gallery.matchAll(/data-project-cover="([^"]+)"/g)]
+      .map(([, kind]) => kind)
+      .sort();
+    assert.deepEqual(covers, ["agent", "ontology"], prefix + "projects");
+    const front = read(`dist/${prefix}index.html`);
+    assert.ok(front.includes("Agent Anatomy") && front.includes("Prompt-to-Ontology"));
+    assert.ok(!front.includes('data-project-cover=') && !front.includes('href="/' + prefix + 'growth-lab/'));
+    assert.ok(read(`dist/${prefix}posts/index.html`).includes(`href="/${prefix}growth-lab/"`));
   }
-  assert.match(home, /getBuilds\(locale\)\.find\(\s*project => project\.title === "SEO\/GEO Growth Experiments"/);
 });
 
 test("the main site retains the useful handoff and review method in both languages", () => {

@@ -6,31 +6,29 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
-import { getWork } from "@/data/projects";
+import { getListedBuilds, getWork } from "@/data/projects";
 
+const builds = getListedBuilds("zh");
 const work = getWork("zh");
 ---
 
 <Layout
-  title={`工作 — ${config.site.title}`}
+  title={`作品 — ${config.site.title}`}
   description="余文豪的职业经历，涵盖企业级 Agent 平台、本体平台、工业 AI 与产品增长。"
 >
   <Header />
   <Breadcrumb />
 
-  <Main pageTitle="工作" class="app-prose">
-    <p class="text-muted-foreground text-sm">
-      <a
-        href={getRelativeLocaleUrl("en", "work")}
-        class="text-accent hover:underline"
-      >
-        Read in English
-      </a>
-    </p>
-
-    <p>我的职业生涯路径。</p>
-
-    <div class="not-prose border-border divide-border mt-8 divide-y border-t">
+  <Main pageTitle="作品" class="app-prose">
+    <nav
+      aria-label="作品分类"
+      class="not-prose text-accent mt-4 flex flex-wrap gap-x-6 gap-y-2"
+    >
+      <a href="#company" class="py-2 hover:underline">公司项目</a>
+      <a href="#independent" class="py-2 hover:underline">独立开源</a>
+    </nav>
+    <h2 id="company" class="mt-8 text-xl font-semibold">公司项目</h2>
+    <div class="not-prose border-border divide-border mt-4 divide-y border-t">
       {
         work.map(project => (
           <a
@@ -41,9 +39,9 @@ const work = getWork("zh");
               {project.ledger?.date ?? project.status}
             </div>
             <div>
-              <h2 class="group-hover:text-accent text-lg font-medium transition-colors">
+              <h3 class="group-hover:text-accent text-lg font-medium transition-colors">
                 {project.ledger?.heading ?? project.title}
-              </h2>
+              </h3>
               {project.ledger?.context && (
                 <p class="text-muted-foreground mt-1 text-sm">
                   {project.ledger.context}
@@ -61,6 +59,27 @@ const work = getWork("zh");
                 {project.ledger?.cta ?? "查看详情 →"}
               </span>
             </div>
+          </a>
+        ))
+      }
+    </div>
+    <div class="mt-10 flex flex-wrap items-baseline justify-between gap-4">
+      <h2 id="independent" class="text-xl font-semibold">独立开源</h2>
+      <a
+        href={getRelativeLocaleUrl("zh", "projects")}
+        class="text-accent text-sm hover:underline">查看项目概览 →</a
+      >
+    </div>
+    <div class="not-prose border-border divide-border mt-4 divide-y border-t">
+      {
+        builds.map(project => (
+          <a href={project.href} class="group block py-6">
+            <h3 class="group-hover:text-accent text-lg font-medium">
+              {project.title} {project.external ? "↗" : "→"}
+            </h3>
+            <p class="text-muted-foreground mt-2 text-sm">
+              {project.description}
+            </p>
           </a>
         ))
       }

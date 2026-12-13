@@ -10,6 +10,7 @@
  * clipboard on click, with a mailto: fallback if the Clipboard API is
  * unavailable.
  */
+import { ArrowUpRight } from "lucide-astro";
 import config from "@/config";
 
 interface Props {
@@ -63,7 +64,8 @@ const linkClass =
         rel="noopener noreferrer"
         class={linkClass}
       >
-        LinkedIn ↗
+        LinkedIn
+        <ArrowUpRight size={15} aria-hidden="true" />
       </a>
     )
   }
@@ -75,7 +77,8 @@ const linkClass =
         rel="noopener noreferrer"
         class={linkClass}
       >
-        GitHub ↗
+        GitHub
+        <ArrowUpRight size={15} aria-hidden="true" />
       </a>
     )
   }
