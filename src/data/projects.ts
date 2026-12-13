@@ -1,4 +1,5 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { ontologyProject, ontologyRepo } from "@/data/ontology-project";
 import ontologyThumb from "@/assets/projects/prompt-to-ontology/dashboard.png";
 import agentAnatomyThumb from "@/assets/projects/agent-anatomy/hero.png";
 
@@ -248,15 +249,16 @@ const defs: ProjectDef[] = [
     kind: "project",
     status: "Public",
     path: "projects/prompt-to-ontology",
+    repo: ontologyRepo,
     thumbnail: ontologyThumb,
     thumbnailAlt: "Prompt-to-Ontology operational runtime dashboard",
     description: {
-      en: "A runnable Pet Food reference for operational ontologies. It profiles structured data, reviews an import plan, evaluates rules with explicit evidence, and routes agent suggestions through human approval. Graph changes can be inspected and rolled back.",
-      zh: "一个可运行的 Pet Food 本体参考实现：剖析结构化数据、审核导入计划、评估有明确证据的规则，并由人确认 Agent 的修改建议；图谱变更可检查、可回滚。",
+      en: ontologyProject.en.description,
+      zh: ontologyProject.zh.description,
     },
     tags: {
-      en: ["Ontology", "Rule Evidence", "Human Review", "Neo4j"],
-      zh: ["本体", "规则证据", "人工审核", "Neo4j"],
+      en: ["Ontology", "Rule Evidence", "MCP", "Open Source"],
+      zh: ["本体", "规则证据", "MCP", "开源"],
     },
   },
   {

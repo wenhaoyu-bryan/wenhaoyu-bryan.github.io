@@ -4,6 +4,7 @@ import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getWork, getBuilds } from "@/data/projects";
 import config from "@/config";
+import { ontologyProject } from "@/data/ontology-project";
 
 /**
  * llms.txt — a concise, machine-readable index of the site, following the
@@ -83,7 +84,7 @@ export const GET: APIRoute = async () => {
     `- Agentic Workflows: Designing agent systems with tools, memory, and governance. Proof: Agent Anatomy (https://wenhaoyu-bryan.github.io/agent-anatomy/).`
   );
   lines.push(
-    `- Operational Ontology Prototype: A runnable Pet Food reference for typed graph data, rule evidence, human review, and reversible agent suggestions. Scope: learning project, not production deployment. ${toCanonicalUrl("/projects/prompt-to-ontology/")}`
+    `- Prompt-to-Ontology (independent open source): ${ontologyProject.en.description} Demo: ${ontologyProject.en.demo} Case study: ${toCanonicalUrl("/projects/prompt-to-ontology/")}`
   );
   lines.push(
     `- AI-Assisted Delivery: Harness Engineering, Loop Engineering, and Vibe Coding — the systems through which PMs ship with coding agents. Proof: ${toCanonicalUrl("/posts/three-frameworks-ai-assisted-product-delivery/")}, ${toCanonicalUrl("/playbook/")}`

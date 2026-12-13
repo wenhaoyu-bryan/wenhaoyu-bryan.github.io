@@ -100,6 +100,29 @@ assert(
   "homepage has Ask-ChatGPT deep link"
 );
 
+// The personal portfolio links to the corresponding language of the public demo.
+for (const [prefix, demoSuffix, caseCta] of [
+  ["", "#demo", "Read the product case study"],
+  ["zh/", "zh/#demo", "查看产品设计案例"],
+]) {
+  const demo = `https://wenhaoyu-bryan.github.io/Prompt-to-Ontology/${demoSuffix}`;
+  for (const page of ["", "projects/", "projects/prompt-to-ontology/"]) {
+    const route = `${prefix}${page}index.html`;
+    const html = read(route) ?? "";
+    assert(html.includes(`href="${demo}"`), `localized ontology demo: ${route}`);
+    if (page !== "projects/prompt-to-ontology/") {
+      assert(html.includes(caseCta), `ontology case study action: ${route}`);
+    }
+  }
+}
+for (const file of [llms, llmsFull]) {
+  assert(
+    file.includes("Prompt-to-Ontology (independent open source)") &&
+      file.includes("Prompt-to-Ontology/#demo"),
+    "AI index points to the current ontology project"
+  );
+}
+
 // 5. Leak scan across all HTML + TXT output
 const risky = [
   // literal private strings

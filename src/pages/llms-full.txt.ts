@@ -4,6 +4,7 @@ import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getWork, getBuilds } from "@/data/projects";
 import config from "@/config";
+import { ontologyProject } from "@/data/ontology-project";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkMdx from "remark-mdx";
@@ -152,8 +153,7 @@ export const GET: APIRoute = async () => {
       "governance. Proof: Agent Anatomy (https://wenhaoyu-bryan.github.io/agent-anatomy/)."
   );
   out.push(
-    "2. Operational Ontology Prototype — a runnable Pet Food reference for " +
-      `typed graph data, rule evidence, human review, and reversible agent suggestions. Learning project, not production deployment. ${toCanonicalUrl("/projects/prompt-to-ontology/")}`
+    `2. Prompt-to-Ontology (independent open source): ${ontologyProject.en.description} The local MCP tool is read-only. Demo: ${ontologyProject.en.demo} Case study: ${toCanonicalUrl("/projects/prompt-to-ontology/")}`
   );
   out.push(
     "3. AI-Assisted Delivery — Harness Engineering, Loop Engineering, and Vibe " +

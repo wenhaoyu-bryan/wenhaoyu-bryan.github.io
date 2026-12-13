@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import { ArrowRight, ArrowUpRight } from "lucide-astro";
+import { ontologyProject } from "@/data/ontology-project";
 import type { Project } from "@/data/projects";
 import ProjectCover from "./ProjectCover.astro";
 
@@ -17,8 +18,10 @@ const previews: Partial<
 > = {
   "Prompt-to-Ontology": {
     kind: "ontology",
-    type: zh ? "可运行原型" : "Runnable prototype",
-    link: zh ? "查看原型与源码" : "Explore the prototype",
+    type: zh
+      ? "独立开源 · 持续迭代"
+      : "Independent open source · In development",
+    link: ontologyProject[locale].caseStudy,
   },
   "Agent Anatomy": {
     kind: "agent",
@@ -53,10 +56,30 @@ const previews: Partial<
             )
           )}
           <p>{project.description}</p>
-          <a href={project.href} class="project-preview-link">
-            {preview?.link ?? (zh ? "查看项目" : "View the project")}
-            <Arrow size={17} aria-hidden="true" />
-          </a>
+          <div class="project-preview-actions">
+            {preview?.kind === "ontology" && (
+              <a
+                href={ontologyProject[locale].demo}
+                class="project-preview-link"
+              >
+                {ontologyProject[locale].action}
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            )}
+            <a
+              href={project.href}
+              class:list={[
+                "project-preview-link",
+                {
+                  "project-preview-link-secondary":
+                    preview?.kind === "ontology",
+                },
+              ]}
+            >
+              {preview?.link ?? (zh ? "查看项目" : "View the project")}
+              <Arrow size={17} aria-hidden="true" />
+            </a>
+          </div>
         </article>
       );
     })
@@ -111,6 +134,11 @@ const previews: Partial<
     object-position: top;
     border-radius: 12px;
   }
+  .project-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+  }
   .project-preview .project-preview-link {
     display: inline-flex;
     min-height: 36px;
@@ -121,6 +149,9 @@ const previews: Partial<
     font-size: 0.875rem;
     font-weight: 650;
     text-decoration: none;
+  }
+  .project-preview .project-preview-link-secondary {
+    color: var(--muted-foreground);
   }
   .project-preview-link:hover {
     text-decoration: underline;
