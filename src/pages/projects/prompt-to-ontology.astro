@@ -9,6 +9,9 @@ import FlowDiagram from "@/components/FlowDiagram.astro";
 import ScreenshotGallery from "@/components/ScreenshotGallery.astro";
 import type { Shot } from "@/components/ScreenshotGallery.astro";
 import config from "@/config";
+import { ontologyProject, ontologyRepo } from "@/data/ontology-project";
+
+const project = ontologyProject.en;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 
@@ -69,28 +72,21 @@ const architectureSteps = [
 ];
 
 const snapshot = [
-  {
-    label: "Type",
-    value: "Learning project · runnable reference implementation",
-  },
-  { label: "Stack", value: "React · FastAPI · Neo4j · YAML rules" },
-  { label: "Scope", value: "Pet Food sample domain · local guided demo" },
-  { label: "Status", value: "Open source · maintenance-focused" },
+  { label: "Type", value: "Independent open-source project" },
+  { label: "Scope", value: "Retail Returns · Earlier Pet Food reference" },
+  { label: "Status", value: "Open source · In active development" },
 ];
 ---
 
 <Layout
-  title={`Prompt-to-Ontology: Knowledge Graph Case Study — ${config.site.title}`}
-  description="A runnable Pet Food reference for operational ontologies: typed graph objects, explicit rule evidence, reviewed imports and agent suggestions, and reversible changes."
+  title={`Prompt-to-Ontology: Product Case Study — ${config.site.title}`}
+  description={project.description}
   ogImage="/og/prompt-to-ontology.png"
 >
   <Header />
   <Breadcrumb />
 
-  <Main
-    pageTitle="Prompt-to-Ontology: Knowledge Graph Case Study"
-    class="app-prose"
-  >
+  <Main pageTitle="Prompt-to-Ontology: Product Case Study" class="app-prose">
     <p class="text-muted-foreground text-sm">
       <a
         href={getRelativeLocaleUrl("zh", "projects/prompt-to-ontology")}
@@ -100,18 +96,23 @@ const snapshot = [
       </a>
     </p>
 
-    <p class="text-muted-foreground text-lg">
-      A learning-by-building reference for operational ontologies. The Pet Food
-      demo connects structured data to typed graph objects, explicit rules,
-      human review, and an ontology-grounded Analyst Agent.
-    </p>
+    <p class="text-muted-foreground text-lg">{project.description}</p>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <a
+        href={project.demo}
+        class="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-md px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+      >
+        {project.action} &rarr;
+      </a>
+    </div>
 
     <div class="border-border mt-4 flex flex-wrap gap-2">
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
         Typed ontology
       </span>
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
-        Neo4j
+        Read-only MCP
       </span>
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
         Rule evidence
@@ -139,29 +140,44 @@ const snapshot = [
       }
     </div>
 
-    <h2 class="mt-8 text-xl font-semibold">The question</h2>
+    <h2 class="mt-8 text-xl font-semibold">The question I wanted to test</h2>
     <p>
-      What has to happen between a CSV file and an agent action for a graph to
-      carry usable business meaning? I built one sample workflow to examine the
-      product decisions behind that question: what gets typed, which rules can
-      be evaluated, what evidence an answer needs, and who approves a change.
+      Do agents need an ontology when they already have tools and logs? Rather
+      than model a whole business first, I started with a narrower test: can a
+      person or a coding agent trace one decision to the same policy and source
+      records?
     </p>
 
-    <h2 class="mt-6 text-xl font-semibold">What the reference implements</h2>
+    <h2 class="mt-6 text-xl font-semibold">
+      Retail Returns: one decision you can trace
+    </h2>
     <p>
-      The Pet Food demo profiles structured data and maps it against a YAML
-      schema of object types, relationships, constraints, rules, and actions. A
-      reviewable import plan comes before graph writes. In the runtime, people
-      can inspect objects, explore links, run rule simulations, and see evidence
-      attached to results. The Analyst Agent queries through ontology tools and
-      proposes updates; the Review Queue controls whether they are applied.
+      An order line’s return request arrives 20 days after delivery. It expires
+      under the active 14-day rule but is eligible under the 21-day draft. The
+      demo shows which decision changes and links back to the delivery record.
+      Without evidence of delivery, the outcome remains unknown. Previewing the
+      draft does not change the active policy.
+    </p>
+    <p>
+      The public demo uses sample data and precomputed results. The local app
+      offers read-only MCP for querying return decisions. This is independent
+      work, not a TCL deployment.
+    </p>
+
+    <h2 class="mt-8 text-xl font-semibold">Earlier experiment: Pet Food</h2>
+    <p>
+      Pet Food tested a different question: how should structured data and agent
+      suggestions become graph changes that people can review? The local
+      reference maps inputs through a YAML schema into typed objects and
+      relationships. Its review queue keeps proposed changes separate from
+      writes.
     </p>
     <FlowDiagram
       steps={architectureSteps}
       caption="The guided Pet Food demo follows one path from sample data to reviewed, traceable graph changes."
     />
 
-    <h2 class="mt-8 text-xl font-semibold">Product walkthrough</h2>
+    <h2 class="mt-8 text-xl font-semibold">Earlier local walkthrough</h2>
     <p>
       These screens are from the runnable local demo. Click a screenshot to see
       how data preparation, graph inspection, agent traces, and review connect.
@@ -186,7 +202,9 @@ const snapshot = [
       </a>
     </div>
 
-    <h2 class="mt-8 text-xl font-semibold">The decisions I wanted to test</h2>
+    <h2 class="mt-8 text-xl font-semibold">
+      What I learned from the earlier prototype
+    </h2>
     <ul class="mt-2 space-y-2">
       <li>
         <strong>Make rules inspectable.</strong> A result can be triggered, passed,
@@ -205,13 +223,12 @@ const snapshot = [
       </li>
     </ul>
 
-    <h2 class="mt-6 text-xl font-semibold">Scope and next steps</h2>
+    <h2 class="mt-6 text-xl font-semibold">What I want to test next</h2>
     <p>
-      This is a learning project with one Pet Food sample domain, not a
-      production deployment or proof that the design works across industries.
-      The repository includes a guided demo, module checks, and frontend smoke
-      tests. I am maintaining it as a reference rather than expanding it into a
-      general-purpose enterprise platform.
+      I want to test whether a coding agent can propose a new source mapping,
+      show the evidence and validation results, and leave the decision to apply
+      it to a person. That is a research direction, not a capability of today’s
+      read-only MCP.
     </p>
     <p>
       The related <a
@@ -227,7 +244,7 @@ const snapshot = [
 
     <div class="mt-6 flex flex-wrap gap-3">
       <a
-        href="https://github.com/wenhaoyu-bryan/prompt-to-ontology"
+        href={ontologyRepo}
         class="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-md px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
         target="_blank"
         rel="noopener noreferrer"

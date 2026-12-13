@@ -9,6 +9,9 @@ import FlowDiagram from "@/components/FlowDiagram.astro";
 import ScreenshotGallery from "@/components/ScreenshotGallery.astro";
 import type { Shot } from "@/components/ScreenshotGallery.astro";
 import config from "@/config";
+import { ontologyProject, ontologyRepo } from "@/data/ontology-project";
+
+const project = ontologyProject.zh;
 
 import dashboard from "@/assets/projects/prompt-to-ontology/dashboard.png";
 import dataPipeline from "@/assets/projects/prompt-to-ontology/data-pipeline.png";
@@ -64,16 +67,15 @@ const architectureSteps = [
 ];
 
 const snapshot = [
-  { label: "类型", value: "学习项目 · 可运行参考实现" },
-  { label: "技术栈", value: "React · FastAPI · Neo4j · YAML 规则" },
-  { label: "范围", value: "Pet Food 样例领域 · 本地引导演示" },
-  { label: "状态", value: "开源 · 以维护为主" },
+  { label: "类型", value: "独立开源项目" },
+  { label: "范围", value: "零售退货 · 早期 Pet Food 参考实现" },
+  { label: "状态", value: "开源 · 持续迭代" },
 ];
 ---
 
 <Layout
   title={`Prompt-to-Ontology · 案例研究 — ${config.site.title}`}
-  description="Pet Food 可运行参考实现：带类型的本体图谱、明确的规则证据、经人工审核的导入与 Agent 建议，以及可回滚的变更。"
+  description={project.description}
   ogImage="/og/prompt-to-ontology.png"
 >
   <Header />
@@ -89,18 +91,23 @@ const snapshot = [
       </a>
     </p>
 
-    <p class="text-muted-foreground text-lg">
-      一个通过动手构建来研究运营型本体的参考实现。Pet Food
-      演示把结构化数据、带类型的图谱对象、明确的规则、人工审核与基于本体工具的分析
-      Agent 连起来。
-    </p>
+    <p class="text-muted-foreground text-lg">{project.description}</p>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <a
+        href={project.demo}
+        class="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-md px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+      >
+        {project.action} &rarr;
+      </a>
+    </div>
 
     <div class="border-border mt-4 flex flex-wrap gap-2">
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
         带类型的本体
       </span>
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
-        Neo4j
+        只读 MCP
       </span>
       <span class="rounded-full border px-3 py-1 text-xs font-medium">
         规则证据
@@ -130,23 +137,32 @@ const snapshot = [
 
     <h2 class="mt-8 text-xl font-semibold">我想验证的问题</h2>
     <p>
-      从一份 CSV 到一次 Agent
-      操作，中间需要哪些环节，图谱里的信息才有可用的业务含义？
-      我用一个样例流程检查这些产品决策：对象如何定型，哪些规则能被计算，回答需要什么证据，变更由谁批准。
+      如果 Agent
+      已经有工具和日志，还需要一层本体吗？我没有先给整个业务建模，而是把问题缩小：人和编码智能体能不能把同一笔判定追溯到相同的政策和原始记录？
     </p>
 
-    <h2 class="mt-6 text-xl font-semibold">参考实现包含什么</h2>
+    <h2 class="mt-6 text-xl font-semibold">零售退货：追溯一笔判定</h2>
     <p>
-      Pet Food 演示先剖析结构化数据，再按 YAML Schema
-      映射对象类型、关系、约束、规则与动作。写入图谱前会形成待审导入计划。进入运行时后，可以查看对象、探索关系、模拟规则并检查结果证据。分析
-      Agent 通过本体工具查询和提出修改建议；是否应用，由审查队列控制。
+      有一笔订单在签收后第 20 天申请退货。按当前 14 天政策已经超期，按 21
+      天草稿则可退。演示会标出哪条判定变了，并允许查看原始签收记录；如果缺少签收证据，就仍然无法判定。试算不会更改生效政策。
+    </p>
+    <p>
+      公开网页使用样例数据和预先计算的结果。本地应用可通过只读 MCP
+      查询退货判定。这是独立开源项目，不是 TCL 的生产部署。
+    </p>
+
+    <h2 class="mt-8 text-xl font-semibold">早期实验：Pet Food</h2>
+    <p>
+      Pet Food 验证的是另一个问题：如何把结构化数据和 Agent
+      的建议变成可以审核的图谱变更？本地参考实现按 YAML
+      定义映射对象与关系，图谱写入之前先由人审核候选变更。
     </p>
     <FlowDiagram
       steps={architectureSteps}
       caption="Pet Food 引导演示的一条路径：从样例数据到经过审核、可追溯的图谱变更。"
     />
 
-    <h2 class="mt-8 text-xl font-semibold">产品实景</h2>
+    <h2 class="mt-8 text-xl font-semibold">早期本地演示</h2>
     <p>
       以下截图来自可在本地运行的演示。点击可放大，查看数据准备、图谱检查、Agent
       轨迹和人工审核如何衔接。
@@ -171,7 +187,7 @@ const snapshot = [
       </a>
     </div>
 
-    <h2 class="mt-8 text-xl font-semibold">我想检验的设计选择</h2>
+    <h2 class="mt-8 text-xl font-semibold">从早期原型得到的设计经验</h2>
     <ul class="mt-2 space-y-2">
       <li>
         <strong>让规则结果可检查。</strong
@@ -188,10 +204,10 @@ const snapshot = [
       </li>
     </ul>
 
-    <h2 class="mt-6 text-xl font-semibold">项目边界</h2>
+    <h2 class="mt-6 text-xl font-semibold">下一步想验证什么</h2>
     <p>
-      这是一个只覆盖 Pet Food
-      样例领域的学习项目，不是生产部署，也不能证明它可直接适用于其他行业。仓库提供引导演示、后端模块检查和前端冒烟测试。目前我把它作为参考实现维护，不计划把它扩展成通用企业平台。
+      我想测试编码智能体能否提出新的数据源映射，展示引用的证据和校验结果，再由人决定是否应用。这个方向尚在研究，不是当前只读
+      MCP 已支持的功能。
     </p>
     <p>
       相关的<a
@@ -205,7 +221,7 @@ const snapshot = [
 
     <div class="mt-6 flex flex-wrap gap-3">
       <a
-        href="https://github.com/wenhaoyu-bryan/prompt-to-ontology"
+        href={ontologyRepo}
         class="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-md px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
         target="_blank"
         rel="noopener noreferrer"
