@@ -1,0 +1,346 @@
+name: Publish website
+run-name: Publish ${{ inputs.release }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Delivery step
+        required: false
+        default: publish
+        type: choice
+        options: [publish, prepare, check, recover]
+      release:
+        description: Local release checksum or prepared run ID
+        required: true
+        type: string
+      batches:
+        description: Number of transfer batches
+        default: 1
+        required: false
+        type: number
+
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.batches >= 1 && inputs.batches <= 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    environment:
+      name: github-pages
+      deployment: false
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact_id }}
+    env:
+      BATCHES: ${{ inputs.batches }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare static file verification
+        run: |
+          cat > "$RUNNER_TEMP/deliver.mjs" <<'NODE'
+          // Delivery only. The runner accepts a signed-off static file list, never an application checkout.
+          import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+          import { appendFileSync, readFileSync, unlinkSync } from "node:fs";
+          import { mkdir, writeFile } from "node:fs/promises";
+          import { dirname, join } from "node:path";
+          import { setTimeout as sleep } from "node:timers/promises";
+          import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
+
+          const env = process.env;
+          const file = join(env.RUNNER_TEMP, "pages-transfer.bin");
+          if (process.argv[2] === "stage") {
+            for (const name of Object.keys(env).sort()) {
+              if (/^PART_[0-9]{2}$/.test(name) && env[name])
+                appendFileSync(file, Buffer.from(env[name], "base64"), { mode: 0o600 });
+            }
+            process.exit(0);
+          }
+          const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+          const packet = readFileSync(file);
+          unlinkSync(file);
+          const offline = ["check", "recover"].includes(env.OPERATION);
+          if (!offline && sha(packet) !== env.RELEASE) throw Error("Incomplete or stale release");
+          const open = createDecipheriv(
+            "aes-256-gcm",
+            Buffer.from(env.KEY, "hex"),
+            packet.subarray(0, 12),
+          );
+          open.setAuthTag(packet.subarray(-16));
+          const compressed = Buffer.concat([
+            open.update(packet.subarray(12, -16)),
+            open.final(),
+          ]);
+          const payload = brotliDecompressSync(compressed, {
+            maxOutputLength: 128 * 1024 * 1024,
+          });
+          let cursor = payload.indexOf(10) + 1;
+          const entries = JSON.parse(payload.subarray(0, cursor).toString());
+          const pending = [];
+          const unique = new Set();
+          for (const [name, size, hash, included] of entries) {
+            if (
+              !/^[a-z0-9_-][a-z0-9._/-]+$/i.test(name) ||
+              name.includes("..") ||
+              name.includes("/.") ||
+              name.includes("//") ||
+              /\.(?:ts|tsx|jsx|map|env|pem|key|zip|tar|gz|lock|ya?ml)$/i.test(name) ||
+              /^(?:src|scripts|tests|node_modules)\//.test(name) ||
+              !Number.isSafeInteger(size) ||
+              size < 0 ||
+              unique.has(name)
+            )
+              throw Error("Unexpected release entry");
+            unique.add(name);
+            const bytes = included ? payload.subarray(cursor, cursor + size) : null;
+            if (included) cursor += size;
+            pending.push({ name, size, hash, bytes });
+          }
+          if (
+            cursor !== payload.length ||
+            !unique.has("index.html") ||
+            !unique.has("zh/index.html")
+          )
+            throw Error("Invalid release layout");
+          async function restore({ name, size, hash, bytes }) {
+            if (offline && !bytes) throw Error("Incomplete snapshot");
+            if (!bytes) {
+              const url =
+                "https://wenhaoyu-bryan.github.io/" +
+                name.replace(/(^|\/)index\.html$/, "$1");
+              for (let i = 0; i < 4; i++) {
+                try {
+                  const result = await fetch(url, {
+                    redirect: "error",
+                    signal: AbortSignal.timeout(25000),
+                  });
+                  const data = Buffer.from(await result.arrayBuffer());
+                  if (result.ok && data.length === size && sha(data) === hash) {
+                    bytes = data;
+                    break;
+                  }
+                } catch {}
+                await sleep(600 * (i + 1));
+              }
+            }
+            if (!bytes || bytes.length !== size || sha(bytes) !== hash)
+              throw Error("Content check failed. Existing site retained.");
+            const path = join("dist", name);
+            await mkdir(dirname(path), { recursive: true });
+            await writeFile(path, bytes, { flag: "wx" });
+          }
+          await Promise.all(
+            Array.from({ length: 6 }, async () => {
+              while (pending.length) await restore(pending.shift());
+            }),
+          );
+          // One-time handoff without needing a running site during the switch.
+          if (env.OPERATION === "prepare") {
+            const index = entries.map(([name, size, hash]) => [name, size, hash, true]);
+            const body = Buffer.concat([
+              Buffer.from(JSON.stringify(index) + "\n"),
+              ...index.map(([name]) => readFileSync(join("dist",name)))
+            ]);
+            const iv = randomBytes(12);
+            const seal = createCipheriv("aes-256-gcm",Buffer.from(env.KEY,"hex"),iv);
+            const data = brotliCompressSync(body, {params:{1: 2}});
+            const sealed = Buffer.concat([iv,seal.update(data),seal.final(),seal.getAuthTag()]);
+            appendFileSync(join(env.RUNNER_TEMP,"standby.bin"),sealed,{flag:"wx",mode:0o600});
+          }
+          console.log("Verified all " + unique.size + " published files.");
+          if (env.GITHUB_STEP_SUMMARY)
+            appendFileSync(
+              env.GITHUB_STEP_SUMMARY,
+              "Verified " + unique.size + " static files before deployment.\n",
+            );
+          NODE
+      - name: Load prepared release
+        if: inputs.operation == 'check' || inputs.operation == 'recover'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT: ${{ inputs.release }}
+        run: |
+          [[ "$SNAPSHOT" =~ ^[0-9]+$ ]]
+          gh run download "$SNAPSHOT" --repo "$GITHUB_REPOSITORY" --name standby --dir "$RUNNER_TEMP/standby"
+          mv "$RUNNER_TEMP/standby/standby.bin" "$RUNNER_TEMP/pages-transfer.bin"
+      - name: Receive batch 1
+        if: inputs.operation != 'recover' && inputs.operation != 'check'
+        env:
+          PART_00: ${{ secrets.PAGES_UPLOAD_00 }}
+          PART_01: ${{ secrets.PAGES_UPLOAD_01 }}
+          PART_02: ${{ secrets.PAGES_UPLOAD_02 }}
+          PART_03: ${{ secrets.PAGES_UPLOAD_03 }}
+          PART_04: ${{ secrets.PAGES_UPLOAD_04 }}
+          PART_05: ${{ secrets.PAGES_UPLOAD_05 }}
+          PART_06: ${{ secrets.PAGES_UPLOAD_06 }}
+          PART_07: ${{ secrets.PAGES_UPLOAD_07 }}
+          PART_08: ${{ secrets.PAGES_UPLOAD_08 }}
+          PART_09: ${{ secrets.PAGES_UPLOAD_09 }}
+          PART_10: ${{ secrets.PAGES_UPLOAD_10 }}
+          PART_11: ${{ secrets.PAGES_UPLOAD_11 }}
+          PART_12: ${{ secrets.PAGES_UPLOAD_12 }}
+          PART_13: ${{ secrets.PAGES_UPLOAD_13 }}
+          PART_14: ${{ secrets.PAGES_UPLOAD_14 }}
+          PART_15: ${{ secrets.PAGES_UPLOAD_15 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Receive batch 2
+        if: inputs.operation != 'recover' && inputs.operation != 'check' && env.BATCHES >= 2
+        env:
+          PART_16: ${{ secrets.PAGES_UPLOAD_16 }}
+          PART_17: ${{ secrets.PAGES_UPLOAD_17 }}
+          PART_18: ${{ secrets.PAGES_UPLOAD_18 }}
+          PART_19: ${{ secrets.PAGES_UPLOAD_19 }}
+          PART_20: ${{ secrets.PAGES_UPLOAD_20 }}
+          PART_21: ${{ secrets.PAGES_UPLOAD_21 }}
+          PART_22: ${{ secrets.PAGES_UPLOAD_22 }}
+          PART_23: ${{ secrets.PAGES_UPLOAD_23 }}
+          PART_24: ${{ secrets.PAGES_UPLOAD_24 }}
+          PART_25: ${{ secrets.PAGES_UPLOAD_25 }}
+          PART_26: ${{ secrets.PAGES_UPLOAD_26 }}
+          PART_27: ${{ secrets.PAGES_UPLOAD_27 }}
+          PART_28: ${{ secrets.PAGES_UPLOAD_28 }}
+          PART_29: ${{ secrets.PAGES_UPLOAD_29 }}
+          PART_30: ${{ secrets.PAGES_UPLOAD_30 }}
+          PART_31: ${{ secrets.PAGES_UPLOAD_31 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Receive batch 3
+        if: inputs.operation != 'recover' && inputs.operation != 'check' && env.BATCHES >= 3
+        env:
+          PART_32: ${{ secrets.PAGES_UPLOAD_32 }}
+          PART_33: ${{ secrets.PAGES_UPLOAD_33 }}
+          PART_34: ${{ secrets.PAGES_UPLOAD_34 }}
+          PART_35: ${{ secrets.PAGES_UPLOAD_35 }}
+          PART_36: ${{ secrets.PAGES_UPLOAD_36 }}
+          PART_37: ${{ secrets.PAGES_UPLOAD_37 }}
+          PART_38: ${{ secrets.PAGES_UPLOAD_38 }}
+          PART_39: ${{ secrets.PAGES_UPLOAD_39 }}
+          PART_40: ${{ secrets.PAGES_UPLOAD_40 }}
+          PART_41: ${{ secrets.PAGES_UPLOAD_41 }}
+          PART_42: ${{ secrets.PAGES_UPLOAD_42 }}
+          PART_43: ${{ secrets.PAGES_UPLOAD_43 }}
+          PART_44: ${{ secrets.PAGES_UPLOAD_44 }}
+          PART_45: ${{ secrets.PAGES_UPLOAD_45 }}
+          PART_46: ${{ secrets.PAGES_UPLOAD_46 }}
+          PART_47: ${{ secrets.PAGES_UPLOAD_47 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Receive batch 4
+        if: inputs.operation != 'recover' && inputs.operation != 'check' && env.BATCHES >= 4
+        env:
+          PART_48: ${{ secrets.PAGES_UPLOAD_48 }}
+          PART_49: ${{ secrets.PAGES_UPLOAD_49 }}
+          PART_50: ${{ secrets.PAGES_UPLOAD_50 }}
+          PART_51: ${{ secrets.PAGES_UPLOAD_51 }}
+          PART_52: ${{ secrets.PAGES_UPLOAD_52 }}
+          PART_53: ${{ secrets.PAGES_UPLOAD_53 }}
+          PART_54: ${{ secrets.PAGES_UPLOAD_54 }}
+          PART_55: ${{ secrets.PAGES_UPLOAD_55 }}
+          PART_56: ${{ secrets.PAGES_UPLOAD_56 }}
+          PART_57: ${{ secrets.PAGES_UPLOAD_57 }}
+          PART_58: ${{ secrets.PAGES_UPLOAD_58 }}
+          PART_59: ${{ secrets.PAGES_UPLOAD_59 }}
+          PART_60: ${{ secrets.PAGES_UPLOAD_60 }}
+          PART_61: ${{ secrets.PAGES_UPLOAD_61 }}
+          PART_62: ${{ secrets.PAGES_UPLOAD_62 }}
+          PART_63: ${{ secrets.PAGES_UPLOAD_63 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Receive batch 5
+        if: inputs.operation != 'recover' && inputs.operation != 'check' && env.BATCHES >= 5
+        env:
+          PART_64: ${{ secrets.PAGES_UPLOAD_64 }}
+          PART_65: ${{ secrets.PAGES_UPLOAD_65 }}
+          PART_66: ${{ secrets.PAGES_UPLOAD_66 }}
+          PART_67: ${{ secrets.PAGES_UPLOAD_67 }}
+          PART_68: ${{ secrets.PAGES_UPLOAD_68 }}
+          PART_69: ${{ secrets.PAGES_UPLOAD_69 }}
+          PART_70: ${{ secrets.PAGES_UPLOAD_70 }}
+          PART_71: ${{ secrets.PAGES_UPLOAD_71 }}
+          PART_72: ${{ secrets.PAGES_UPLOAD_72 }}
+          PART_73: ${{ secrets.PAGES_UPLOAD_73 }}
+          PART_74: ${{ secrets.PAGES_UPLOAD_74 }}
+          PART_75: ${{ secrets.PAGES_UPLOAD_75 }}
+          PART_76: ${{ secrets.PAGES_UPLOAD_76 }}
+          PART_77: ${{ secrets.PAGES_UPLOAD_77 }}
+          PART_78: ${{ secrets.PAGES_UPLOAD_78 }}
+          PART_79: ${{ secrets.PAGES_UPLOAD_79 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Receive batch 6
+        if: inputs.operation != 'recover' && inputs.operation != 'check' && env.BATCHES >= 6
+        env:
+          PART_80: ${{ secrets.PAGES_UPLOAD_80 }}
+          PART_81: ${{ secrets.PAGES_UPLOAD_81 }}
+          PART_82: ${{ secrets.PAGES_UPLOAD_82 }}
+          PART_83: ${{ secrets.PAGES_UPLOAD_83 }}
+          PART_84: ${{ secrets.PAGES_UPLOAD_84 }}
+          PART_85: ${{ secrets.PAGES_UPLOAD_85 }}
+          PART_86: ${{ secrets.PAGES_UPLOAD_86 }}
+          PART_87: ${{ secrets.PAGES_UPLOAD_87 }}
+          PART_88: ${{ secrets.PAGES_UPLOAD_88 }}
+          PART_89: ${{ secrets.PAGES_UPLOAD_89 }}
+          PART_90: ${{ secrets.PAGES_UPLOAD_90 }}
+          PART_91: ${{ secrets.PAGES_UPLOAD_91 }}
+          PART_92: ${{ secrets.PAGES_UPLOAD_92 }}
+          PART_93: ${{ secrets.PAGES_UPLOAD_93 }}
+          PART_94: ${{ secrets.PAGES_UPLOAD_94 }}
+          PART_95: ${{ secrets.PAGES_UPLOAD_95 }}
+        run: node "$RUNNER_TEMP/deliver.mjs" stage
+      - name: Check every file against the local release
+        env:
+          KEY: ${{ secrets.PAGES_UPLOAD_KEY }}
+          RELEASE: ${{ inputs.release }}
+        run: node "$RUNNER_TEMP/deliver.mjs"
+      - name: Store encrypted static files for a single handoff
+        if: inputs.operation == 'prepare'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standby
+          path: ${{ runner.temp }}/standby.bin
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - id: upload
+        if: inputs.operation == 'publish' || inputs.operation == 'recover'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          retention-days: 1
+
+  deploy:
+    if: (inputs.operation == 'publish' || inputs.operation == 'recover') && github.repository == 'wenhaoyu-bryan/wenhaoyu-bryan.github.io'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
+
+  cleanup:
+    needs: [verify, deploy]
+    if: always() && needs.verify.outputs.artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Remove this run's temporary Pages package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.verify.outputs.artifact }}
+        run: |
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID"
